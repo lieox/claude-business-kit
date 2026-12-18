@@ -51,7 +51,7 @@
 - `video-vision/`: קלוד צופה בסרטון, רואה את הפריימים ושומע את האודיו. כולל הגדרה שחובה לתמלול בעברית.
 
 ### מדריכים
-בתיקייה `docs/`: [איך בונים את סביבת העבודה של קלוד](docs/harness.md), [איך בונים סוכן יד ימין לעסק](docs/chief-of-staff.md), [סקילים מומלצים](docs/recommended-skills.md), ותבנית לקובץ פרופיל אישי (`personal-md-template.md`).
+בתיקייה `docs/`: [איך בונים את סביבת העבודה של קלוד](docs/harness.md), [איך בונים סוכן יד ימין לעסק](docs/chief-of-staff.md), [סקילים מומלצים](docs/recommended-skills.md), [איך מחברים את Claude Duet בטלפון לסביבה במחשב](docs/duet-remote-control.md), ותבנית לקובץ פרופיל אישי (`personal-md-template.md`).
 
 ## התקנה
 

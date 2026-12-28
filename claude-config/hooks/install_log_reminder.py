@@ -7,6 +7,11 @@ import json
 import re
 import sys
 
+# On Windows a pipe defaults to the local code page, and Hebrew text would crash the hook.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 INSTALL = re.compile(
     r"\b(npm\s+(install|i)\s+(-g|--global)|pnpm\s+add\s+-g|pip3?\s+install|uv\s+(pip\s+install|tool\s+install)|"
     r"pipx\s+install|winget\s+install|choco\s+install|scoop\s+install|brew\s+install|"

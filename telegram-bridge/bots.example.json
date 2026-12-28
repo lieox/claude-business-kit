@@ -9,10 +9,8 @@
       "role_file": "roles/secretary.md",
       "workspace": "~/business/office",
       "allowed_tools": [
-        "Read",
-        "Glob",
-        "Grep",
-        "Write(./drafts/**)",
+        "Read({workspace}/**)",
+        "Edit({workspace}/drafts/**)",
         "WebSearch",
         "mcp__sendpulse__sendpulse_list_chats",
         "mcp__sendpulse__sendpulse_get_chat_messages",
@@ -20,10 +18,13 @@
       ],
       "disallowed_tools": [
         "Bash",
-        "mcp__sendpulse__sendpulse_send_message",
-        "mcp__sendpulse__sendpulse_send_campaign",
+        "PowerShell",
+        "Monitor",
         "Agent",
-        "Task"
+        "Task",
+        "Workflow",
+        "mcp__sendpulse__sendpulse_send_message",
+        "mcp__sendpulse__sendpulse_send_campaign"
       ],
       "mcp_config": "mcp.json",
       "max_turns": 15
@@ -37,17 +38,17 @@
       "role_file": "roles/project-manager.md",
       "workspace": "~/business/projects",
       "allowed_tools": [
-        "Read",
-        "Glob",
-        "Grep",
-        "Write",
-        "Edit",
+        "Read({workspace}/**)",
+        "Edit({workspace}/**)",
         "WebSearch"
       ],
       "disallowed_tools": [
         "Bash",
+        "PowerShell",
+        "Monitor",
         "Agent",
-        "Task"
+        "Task",
+        "Workflow"
       ],
       "max_turns": 20
     },
@@ -60,11 +61,11 @@
       "role_file": "roles/owner.md",
       "workspace": "~/business",
       "allowed_tools": [
-        "Read",
-        "Glob",
-        "Grep",
-        "Write",
-        "Edit",
+        "Read({workspace}/**)",
+        "Read(~/.claude/skills/**)",
+        "Read(~/.claude/agents-kb/**)",
+        "Edit({workspace}/**)",
+        "Skill",
         "WebSearch",
         "WebFetch",
         "mcp__sendpulse"
@@ -72,8 +73,12 @@
       "mcp_config": "mcp.json",
       "max_turns": 25,
       "disallowed_tools": [
+        "Bash",
+        "PowerShell",
+        "Monitor",
         "Agent",
-        "Task"
+        "Task",
+        "Workflow"
       ]
     }
   ]

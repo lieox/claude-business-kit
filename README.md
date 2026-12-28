@@ -22,8 +22,8 @@
 
 ### הגדרות, הוקים וחוקים
 בתיקייה `claude-config/` יש תבנית CLAUDE.md עם חוקי עבודה, תבנית לבניית סוכן, ושבעה הוקים:
-- `block_dangerous.py` חוסם מחיקה רקורסיבית, `git push --force`, `git reset --hard` ופירמוט.
-- `protect_secrets.py` לא נותן לקלוד לקרוא או לערוך קבצי סודות.
+- `block_dangerous.py` חוסם מחיקה של תיקייה שלמה או של הרבה קבצים בבת אחת, `git push --force`, `git reset --hard` ופירמוט. מחיקה של קובץ אחד לפי השם שלו עוברת.
+- `protect_secrets.py` לא נותן לקלוד לקרוא או לערוך קבצי סודות, גם לא דרך פקודה.
 - `agent_guard.py` שומר על המכסה: סוכן רגיל מותר עד תקרה לסשן, וצי סוכנים רק כשמבקשים במפורש.
 - `install_log_reminder.py` מזכיר לקלוד לרשום ב-INSTALLS.md כל דבר שהוא מתקין.
 - `session_notes.py` מעביר את הערות העבודה (`working.md`) מסשן לסשן.
@@ -67,7 +67,7 @@ cp -n claude-config/commands/*.md ~/.claude/commands/
 cp -n tools/memory/mem.py tools/git-sync/git-sync.sh ~/.claude/tools/
 [ -f ~/.claude/INSTALLS.md ] || cp claude-config/INSTALLS.template.md ~/.claude/INSTALLS.md
 ```
-אחר כך ממזגים את `claude-config/settings.example.json` לתוך `~/.claude/settings.json`. במק מחליפים בכל שורת הוק את `python` ב-`python3`. בלי ההחלפה ההוקים נכשלים בשקט, ואף פקודה לא נחסמת.
+אחר כך ממזגים את `claude-config/settings.example.json` לתוך `~/.claude/settings.json`. במק מחליפים בכל שורת הוק את `python` ב-`python3`. בלי ההחלפה שני השומרים לא רצים, וקלוד חוסם כל פקודה וכל קריאה של קובץ עד שמתקנים. זה מכוון: שומר שלא רץ לא אמור לתת לדברים לעבור. ההגנה הזאת עובדת מ-Claude Code 2.1.295, ולכן כדאי לבדוק עם `claude --version`.
 
 אחרי ההתקנה ממלאים את `claude-config/CLAUDE.template.md` ושומרים אותו כ-`~/.claude/CLAUDE.md`. הסוכנים content-strategist, focus-coach, lexi ו-ewob קוראים אותו לפני שהם עונים, אז כדאי שיהיה בו מי אתם, מה העסק, מי הלקוחות ואיך לפנות אליכם.
 

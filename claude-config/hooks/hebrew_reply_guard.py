@@ -7,11 +7,17 @@ import json
 import re
 import sys
 
+# On Windows a pipe defaults to the local code page, and Hebrew text would crash the hook.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 HEB = re.compile(r"[֐-׿]")
 LAT = re.compile(r"[A-Za-z]")
 MIN_LATIN = 60
 MAX_HEBREW_SHARE = 0.4
-ASKED_ENGLISH = re.compile(r"באנגלית|באינגליש|\benglish\b", re.I)
+ASKED_ENGLISH = re.compile(r"אנגלית|אינגליש|\benglish\b", re.I)
+RECENT = 3  # בקשה לטקסט באנגלית נשארת בתוקף גם כשההודעה הבאה היא "תקצר את זה"
 
 REASON = (
     "המשתמש כתב בעברית, והתשובה שלך יצאה ברובה באנגלית. "
@@ -80,18 +86,18 @@ def decide(payload):
                 entries.append(json.loads(line))
             except json.JSONDecodeError:
                 continue
-    last_user, reply = None, []
+    last_user, reply, asked = None, [], []
     for entry in entries:
         text = genuine_user_text(entry)
         if text is not None:
-            last_user, reply = text, []
+            last_user, reply, asked = text, [], [*asked, text][-RECENT:]
             continue
         reply.append(assistant_text(entry))
     if payload.get("last_assistant_message"):
         reply.append(payload["last_assistant_message"])
     if not last_user or not is_hebrew(last_user):
         return None
-    if ASKED_ENGLISH.search(last_user):
+    if any(ASKED_ENGLISH.search(text) for text in asked):
         return None
     if mostly_latin("\n".join(reply)):
         return {"decision": "block", "reason": REASON}

@@ -18,6 +18,11 @@ import re
 import sys
 from pathlib import Path
 
+# On Windows a pipe defaults to the local code page, and Hebrew text would crash the hook.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 CAP_UNASKED = 3
 CAP_ASKED = 10
 STATE = Path.home() / ".claude" / "state" / "agent_guard.json"
@@ -29,7 +34,7 @@ WORKFLOW_ASK = re.compile(r"workflow|וורקפלו|צי סוכנים", re.I)
 
 def last_user_text(transcript_path):
     last = ""
-    with open(transcript_path, encoding="utf-8") as f:
+    with open(transcript_path, encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
                 entry = json.loads(line)

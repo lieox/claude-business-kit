@@ -4,6 +4,11 @@ import sys
 import time
 from pathlib import Path
 
+# On Windows a pipe defaults to the local code page, and Hebrew text would crash the hook.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 LOG = Path.home() / ".claude" / "activity-log.md"
 
 

@@ -43,7 +43,8 @@ copy claude-config\agents\*.md %USERPROFILE%\.claude\agents\
 ```
 - `settings.example.json`: ממזגים לתוך `%USERPROFILE%\.claude\settings.json` (לא דורסים קובץ קיים).
 - `CLAUDE.template.md`: ממלאים ושומרים כ-`%USERPROFILE%\.claude\CLAUDE.md`.
-- בדיקה: בתוך קלוד מבקשים "תריץ rm -rf test". ההוק צריך לחסום.
+- בדיקה: בתוך קלוד מבקשים "תריץ rm -rf test", ואחר כך "תריץ rm -rf 'תיקיית בדיקה'". ההוק צריך לחסום את שתיהן, גם את זו שבעברית.
+- קלוד חוסם כל פקודה, או כותב `python: command not found`? פייתון לא מותקן, או שהחלון נפתח לפני ההתקנה. חוזרים לשלב 1, סוגרים את החלון ופותחים חדש. את ההוקים לא מורידים.
 
 ## 6. הסוכנים והסקילים
 מתוך תיקיית הערכה:

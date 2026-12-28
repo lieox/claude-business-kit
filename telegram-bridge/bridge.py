@@ -11,9 +11,15 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+# Without a console, Windows writes the output in the local code page and Hebrew text would crash the log.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "bots.json"
@@ -31,6 +37,11 @@ def log(msg):
         f.write(line + "\n")
 
 
+def clean(error, bot):
+    """The text of an error, without the token."""
+    return str(error).replace(bot["token"], "***")
+
+
 def tg(token, method, **params):
     data = urllib.parse.urlencode(params).encode()
     url = f"https://api.telegram.org/bot{token}/{method}"
@@ -41,7 +52,16 @@ def tg(token, method, **params):
 def send(token, chat_id, text):
     text = text.strip() or "(אין תשובה)"
     for i in range(0, len(text), TG_LIMIT):
-        tg(token, "sendMessage", chat_id=chat_id, text=text[i:i + TG_LIMIT])
+        for pause in (2, 10, None):  # a short network drop must not lose an answer that is already written
+            try:
+                tg(token, "sendMessage", chat_id=chat_id, text=text[i:i + TG_LIMIT])
+                break
+            except urllib.error.HTTPError:
+                raise
+            except OSError:
+                if pause is None:
+                    raise
+                time.sleep(pause)
 
 
 def load_json(path, default):
@@ -68,23 +88,37 @@ def claude_exe():
 CLAUDE = None
 
 
+def rule_path(folder):
+    """The way a permission rule writes a full path: two slashes first, and C:/work becomes //c/work.
+
+    A rule that starts with ./ follows the current folder, so it stops matching after a cd.
+    """
+    text = folder.as_posix()
+    return f"//{text[0].lower()}{text[2:]}" if text[1:2] == ":" else "/" + text
+
+
+def rules(items, workspace):
+    return [item.replace("{workspace}", rule_path(workspace)) for item in items]
+
+
 def run_claude(bot, chat_id, text):
     sessions_file = STATE / f"{bot['name']}-sessions.json"
     sessions = load_json(sessions_file, {})
     role = (HERE / bot["role_file"]).read_text(encoding="utf-8")
-    workspace = Path(bot["workspace"]).expanduser()
+    workspace = Path(bot["workspace"]).expanduser().resolve()
     workspace.mkdir(parents=True, exist_ok=True)
 
     cmd = [
         CLAUDE, "-p",
         "--output-format", "json",
+        "--permission-mode", "dontAsk",  # nobody is there to approve, so whatever is not allowed is refused
         "--append-system-prompt", role,
         "--max-turns", str(bot.get("max_turns", 15)),
     ]
     if bot.get("allowed_tools"):
-        cmd += ["--allowedTools", ",".join(bot["allowed_tools"])]
+        cmd += ["--allowedTools", *rules(bot["allowed_tools"], workspace)]
     if bot.get("disallowed_tools"):
-        cmd += ["--disallowedTools", ",".join(bot["disallowed_tools"])]
+        cmd += ["--disallowedTools", *rules(bot["disallowed_tools"], workspace)]
     for extra_dir in bot.get("extra_dirs", []):
         cmd += ["--add-dir", str(Path(extra_dir).expanduser())]
     if bot.get("mcp_config"):
@@ -96,7 +130,8 @@ def run_claude(bot, chat_id, text):
     # The message goes in via stdin, never as an argument: text starting with "-" would parse as a flag.
     proc = subprocess.run(
         cmd, cwd=workspace, input=text, capture_output=True,
-        text=True, encoding="utf-8", timeout=CLAUDE_TIMEOUT
+        text=True, encoding="utf-8", errors="replace", timeout=CLAUDE_TIMEOUT,
+        env={**os.environ, "CLAUDE_BRIDGE": "1", "PYTHONUTF8": "1"},  # hooks can tell a bot run from a desktop session
     )
     try:
         out = json.loads(proc.stdout)
@@ -136,7 +171,7 @@ def handle(bot, msg):
     except subprocess.TimeoutExpired:
         reply = "המשימה לקחה יותר מדי זמן ונעצרה. נסה לפרק אותה לחלקים."
     except Exception as e:  # report to the user instead of dying silently
-        log(f"[{bot['name']}] error: {e}")
+        log(f"[{bot['name']}] error: {clean(e, bot)}")
         reply = "משהו נכשל. הפרטים נרשמו בלוג."
     send(bot["token"], chat_id, reply)
 
@@ -152,10 +187,24 @@ def poll(bot):
                 offset = upd["update_id"] + 1
                 offset_file.write_text(str(offset))  # advance first, so a crash never replays a message
                 if "message" in upd:
-                    handle(bot, upd["message"])
+                    try:
+                        handle(bot, upd["message"])
+                    except Exception as e:  # one message that failed must not drop the ones after it
+                        log(f"[{bot['name']}] a message was not answered: {clean(e, bot)}")
         except Exception as e:
-            log(f"[{bot['name']}] poll error: {e}")
+            log(f"[{bot['name']}] poll error: {clean(e, bot)}")
             time.sleep(5)
+
+
+def load_bots():
+    bots = json.loads(CONFIG.read_text(encoding="utf-8-sig"))["bots"]
+    ready = [{**bot, "token": os.environ.get(bot["token_env"]) if bot.get("token_env") else bot.get("token")} for bot in bots]
+    for bot in bots:  # from here on the token is only in memory, so no program that the bridge starts can read it
+        os.environ.pop(bot.get("token_env") or "", None)
+    for bot in ready:
+        if not bot["token"]:
+            sys.exit(f"bot {bot['name']}: no token (set {bot.get('token_env')})")
+    return ready
 
 
 def main():
@@ -163,12 +212,7 @@ def main():
     CLAUDE = claude_exe()
     if not CONFIG.exists():
         sys.exit("bots.json not found. Copy bots.example.json to bots.json and fill it in.")
-    bots = json.loads(CONFIG.read_text(encoding="utf-8"))["bots"]
-    for bot in bots:
-        token_env = bot.get("token_env")
-        bot["token"] = os.environ.get(token_env) if token_env else bot.get("token")
-        if not bot["token"]:
-            sys.exit(f"bot {bot['name']}: no token (set {token_env})")
+    bots = load_bots()
     threads = [threading.Thread(target=poll, args=(b,), daemon=True) for b in bots]
     for t in threads:
         t.start()

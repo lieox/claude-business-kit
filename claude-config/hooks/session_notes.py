@@ -6,9 +6,15 @@ to ~/.claude/working-history/ and leaves an empty working.md, so the next sessio
 but nothing is lost. On resume or after compaction the notes are shown and left in place.
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
+
+# On Windows a pipe defaults to the local code page, and Hebrew text would crash the hook.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 CLAUDE_DIR = Path.home() / ".claude"
 WORKING = CLAUDE_DIR / "working.md"
@@ -17,6 +23,8 @@ HEADER = "# working.md\n\nהערות עבודה לסשן הזה: המשימה, �
 
 
 def main():
+    if os.environ.get("CLAUDE_BRIDGE"):
+        sys.exit(0)  # a Telegram bot run must not archive the desktop session's notes
     try:
         data = json.load(sys.stdin)
     except Exception:

@@ -13,15 +13,16 @@
    setx TG_TOKEN_SECRETARY "123:ABC..."
    ```
 4. `copy bots.example.json bots.json` וממלאים: IDs, תיקיות עבודה, כלים מותרים.
-5. אם יש בוט עם SendPulse: מתקינים לפי `mcp/sendpulse/README.md`, ואז `copy mcp.example.json mcp.json` וממלאים מפתחות. ברירת המחדל לבוטים: קריאה בלבד.
+5. אם יש בוט עם SendPulse: מתקינים לפי `mcp/sendpulse/README.md`, ואז `copy mcp.example.json mcp.json` וממלאים מפתחות. ברירת המחדל לבוטים: קריאה בלבד. את שתי פקודות ה-`copy` מריצים בעצמכם, כי שומר הסודות לא נותן לקלוד לגעת בקבצים האלה.
 6. בדיקה ידנית: `python bridge.py`, שולחים הודעה לבוט.
 7. הפעלה קבועה, ב-Command Prompt: `powershell -ExecutionPolicy Bypass -File register-task.ps1` (נדלק עם הכניסה ל-Windows ומתאושש מנפילות).
 
 ## הרשאות
-- `allowed_tools`: מה מותר. כל השאר נחסם אוטומטית, כי אין מי שיאשר.
+- `allowed_tools`: מה מותר. כל השאר נדחה, כי הגשר מריץ את קלוד במצב `dontAsk` ואין מי שיאשר.
 - `disallowed_tools`: חסימה מפורשת. תמיד לחסום `Agent` ו-`Task`, כדי שתת-סוכן לא יעקוף את ההגבלות.
-- `Write(./drafts/**)`: כתיבה רק לתיקייה מסוימת.
-- להשאיר `Bash` חסום לבוטים של הצוות.
+- `Read({workspace}/**)`: קריאה רק מתיקיית העבודה של הבוט. הגשר מחליף את `{workspace}` בנתיב המלא.
+- `Edit({workspace}/drafts/**)`: כתיבה רק לתיקייה מסוימת. הכלל `Edit` חל גם על יצירת קובץ חדש. כלל בשם `Write(...)`, או כלל שמתחיל ב-`./`, לא עובד, והבוט לא יצליח לשמור.
+- להשאיר `Bash`, `PowerShell` ו-`Monitor` חסומים.
 
 ## חשוב לדעת
 - המחשב חייב להיות דלוק ומחובר. כשהוא כבוי, הבוטים לא עונים.

@@ -63,6 +63,9 @@ powershell -ExecutionPolicy Bypass -File register-remote-control.ps1 -Folder "C:
 
 ## שלב 2: Duet פותח סשנים במחשב
 באפליקציית Duet: **Settings** ← **Change Claude's access** ← לאפשר **Claude Code sessions**. להשאיר את "לשאול לפני" שהוא שולח הודעה לסשן. אם הוא מבקש להגביל ל-trusted devices, לאשר.
+
+⚠️ באותו מסך, תחת **Voice calls**, לכבות את **Allow while this phone is locked**, כדי שטלפון נעול לא יפתח גישה למחשב.
+
 ← בדיקה: כותבים ל-Duet "תפתח סשן Claude Code על המחשב שלי בתיקייה <שם> ותשאל אותו מה 3 הדברים הכי דחופים היום", ומקבלים תשובה מהקבצים.
 
 ## שלב 3: שהטיוטות יישמעו כמוכם
